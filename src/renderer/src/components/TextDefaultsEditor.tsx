@@ -106,7 +106,7 @@ export function TextDefaultsEditor() {
   const capY = c.y ?? autoCaptionY('both', 40, c.size)
   const cue = DEMO.find((d) => t >= d.start && t < d.end) ?? null
   const fontOptions = (current: string) =>
-    (fonts.some((f) => f.family === current) ? fonts : [...fonts, { family: current, file: '', source: 'user' as const, bold: false }]).map((f) => (
+    (fonts.some((f) => f.family === current) ? fonts : [...fonts, { family: current, file: '', source: 'user' as const, bold: false, lineRatio: 1.2 }]).map((f) => (
       <option key={f.family} value={f.family}>
         {f.family}
         {f.source === 'user' ? ' (importada)' : ''}

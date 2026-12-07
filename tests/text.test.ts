@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { readLineRatio } from '../src/main/fontMetrics'
 import rules from '../config/platform-rules.json'
 import { assColor, assEscape, assTime, buildAss } from '../src/main/render/ass'
 import { normalizeRank, stripEmoji, transcriptForPrompt } from '../src/main/llm/prompts'
@@ -148,6 +151,27 @@ describe('ASS', () => {
     // sem caixa: BorderStyle 1 com contorno 5
     expect(ass).toMatch(/Style: Hook,.*,0,0,1,5,0,5,90,90,0,1/)
     expect(dialogues(ass, 'Hook')[0]).toContain('\\pos(540,400)')
+  })
+
+  it('tamanho da fonte compensa a altura de linha do libass (sai igual ao preview)', () => {
+    const ass = buildAss({
+      cues: buildCues(words, 100, 110),
+      hook: 'oi',
+      cutIn: 100,
+      cutOut: 110,
+      ...styles({ font: 'Montserrat ExtraBold', size: 84 }, { font: 'Bangers', size: 66 }),
+      lineRatio: (f) => (f === 'Bangers' ? 1.757 : 1.562)
+    })
+    expect(ass).toMatch(/Style: Caption,Montserrat ExtraBold,131,/)
+    expect(ass).toMatch(/Style: Hook,Bangers,116,/)
+    // quebra no fim da linha, como o navegador
+    expect(ass).toContain('WrapStyle: 1')
+  })
+
+  it('lê a altura de linha (win) das fontes do app', () => {
+    const data = readFileSync(join(__dirname, '../resources/fonts/Montserrat-ExtraBold.ttf'))
+    expect(readLineRatio(data)).toBeCloseTo(1.562, 3)
+    expect(readLineRatio(Buffer.alloc(8))).toBe(1.2)
   })
 
   it('animações da legenda', () => {

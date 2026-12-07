@@ -18,6 +18,11 @@ export interface AssConfig {
   hookStyle: HookStyle & { y: number }
   /** a família é negrito no arquivo (o libass precisa do Bold=-1 pra achar) */
   isBold?: (family: string) => boolean
+  /**
+   * Altura da linha da fonte no libass, em "em" (usWinAscent + usWinDescent). O libass faz essa
+   * altura caber no Fontsize; multiplicando por ela, a letra sai do mesmo tamanho do preview.
+   */
+  lineRatio?: (family: string) => number
 }
 
 /** #RRGGBB → &HAABBGGRR */
@@ -75,6 +80,7 @@ export function buildAss(c: AssConfig): string {
   const cap = c.caption
   const hk = c.hookStyle
   const bold = (f: string): number => (c.isBold?.(f) ? -1 : 0)
+  const fsize = (f: string, size: number): number => Math.round(size * (c.lineRatio?.(f) ?? 1))
   const hi = assColor(cap.highlight)
   const base = assColor(cap.color)
 
@@ -84,15 +90,16 @@ export function buildAss(c: AssConfig): string {
     'ScriptType: v4.00+',
     `PlayResX: ${OUT_W}`,
     `PlayResY: ${OUT_H}`,
-    'WrapStyle: 0',
+    // quebra no fim da linha, igual ao navegador (a 0 equilibra as linhas e o preview não bate)
+    'WrapStyle: 1',
     'ScaledBorderAndShadow: yes',
     'YCbCr Matrix: TV.709',
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    `Style: Caption,${cap.font},${Math.round(cap.size)},${base},${base},${assColor(cap.outlineColor)},${cap.shadow ? '&H90000000' : '&HFF000000'},${bold(cap.font)},0,0,0,100,100,0,0,1,${cap.outlineWidth},${cap.shadow ? 4 : 0},5,${TEXT_MARGIN},${TEXT_MARGIN},0,1`,
+    `Style: Caption,${cap.font},${fsize(cap.font, cap.size)},${base},${base},${assColor(cap.outlineColor)},${cap.shadow ? '&H90000000' : '&HFF000000'},${bold(cap.font)},0,0,0,100,100,0,0,1,${cap.outlineWidth},${cap.shadow ? 4 : 0},5,${TEXT_MARGIN},${TEXT_MARGIN},0,1`,
     // Secundária transparente: a máquina de escrever usa karaokê (\k) pra revelar letra por letra.
-    `Style: Hook,${hk.font},${Math.round(hk.size)},${assColor(hk.color)},${assColor(hk.color, hk.animation === 'typewriter' ? 255 : 0)},${hookOutline},&H00000000,${bold(hk.font)},0,0,0,100,100,0,0,${hk.box ? 3 : 1},${hk.box ? 22 : hk.outlineWidth},0,5,90,90,0,1`,
+    `Style: Hook,${hk.font},${fsize(hk.font, hk.size)},${assColor(hk.color)},${assColor(hk.color, hk.animation === 'typewriter' ? 255 : 0)},${hookOutline},&H00000000,${bold(hk.font)},0,0,0,100,100,0,0,${hk.box ? 3 : 1},${hk.box ? 22 : hk.outlineWidth},0,5,90,90,0,1`,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'

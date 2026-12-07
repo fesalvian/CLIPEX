@@ -95,7 +95,8 @@ function ProjectCard({ p, focused }: { p: ProjectSummary; focused: boolean }) {
 
   return (
     <div
-      className={`project-card${focused ? ' focused' : ''}`}
+      className={`project-card${focused ? ' focused' : ''}${p.allPosted ? ' posted' : ''}`}
+      title={p.allPosted ? 'Todos os cortes aprovados já foram postados: dá pra apagar este vídeo.' : undefined}
       ref={(el) => {
         if (el && focused) el.scrollIntoView({ block: 'center' })
       }}
@@ -109,6 +110,7 @@ function ProjectCard({ p, focused }: { p: ProjectSummary; focused: boolean }) {
                 {p.cover?.title ?? p.name}
               </span>
               {statusChip}
+              {p.allPosted && <span className="chip ok">Tudo postado</span>}
               {p.auto && <span className="chip blue">automático</span>}
             </div>
             {p.cover && (

@@ -141,7 +141,7 @@ function ClipRow({
   const score = clipScore(clip)
 
   return (
-    <div className={`clip-row${selected ? ' sel' : ''}${clip.approved ? '' : ' off'}`}>
+    <div className={`clip-row${selected ? ' sel' : ''}${clip.approved ? '' : ' off'}`} data-clip-id={clip.id}>
       <div className="clip-use">
         <label>
           <input type="checkbox" checked={clip.approved} onChange={onToggle} aria-label={`Aprovar ${clipLabel(clip)}`} />
@@ -280,6 +280,20 @@ export function Clipar() {
   const layouts = layoutsFor(kind)
 
   const player = usePreviewPlayer(selected, project?.proxyPath ?? null)
+
+  // corte manual recém-criado: a lista rola até ele e continua mostrando quando ele muda de
+  // lugar (a nota da IA chega depois e reordena), até você escolher outro corte
+  const [followId, setFollowId] = useState<string | null>(null)
+  const followIndex = followId ? visible.findIndex((c) => c.id === followId) : -1
+  useEffect(() => {
+    if (!followId || followIndex < 0) return
+    const el = document.querySelector(`[data-clip-id="${followId}"]`)
+    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [followId, followIndex])
+  useEffect(() => {
+    if (followId && selId !== followId) setFollowId(null)
+  }, [selId, followId])
+
   const duration = project?.source?.durationSec ?? 0
 
   // waveform da live inteira (a timeline de cada corte recorta daqui e pode andar por ela)
@@ -631,7 +645,9 @@ export function Clipar() {
           onClose={() => setManualOpen(false)}
           onCreated={(c) => {
             setManualOpen(false)
+            if (filter !== 'all' && filter !== 'manual') setFilter('all')
             setSelId(c.id)
+            setFollowId(c.id)
           }}
         />
       )}

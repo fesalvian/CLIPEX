@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, rmSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
 import { DEFAULT_CROP, emptyStages } from '@shared/defaults'
+import { clipPosted } from '@shared/posted'
 import { clipSubtitle } from '@shared/text'
 import { parseLiveDate, projectNameFromDate } from '@shared/time'
 import type { Clip, Project, ProjectCover, ProjectSummary, StageKey, StageState } from '@shared/types'
@@ -37,6 +38,7 @@ function coverOf(clips: Clip[], profileId: string): ProjectCover | null {
 
 export function summarize(p: Project): ProjectSummary {
   const clips = clipsRepo.byProject(p.id)
+  const approved = clips.filter((c) => c.approved)
   return {
     id: p.id,
     profileId: p.profileId,
@@ -49,7 +51,8 @@ export function summarize(p: Project): ProjectSummary {
     stages: p.stages,
     durationSec: p.source?.durationSec ?? null,
     clipCount: clips.length,
-    approvedCount: clips.filter((c) => c.approved).length,
+    approvedCount: approved.length,
+    allPosted: approved.length > 0 && approved.every((c) => clipPosted(postsRepo.byClip(c.id))),
     error: p.error,
     cover: coverOf(clips, p.profileId)
   }

@@ -7,6 +7,7 @@ import type { Clip, LlmProvider, Network, Post, ScheduleSuggestion } from '@shar
 import { call, errorText } from '../api'
 import { AppHeader } from '../components/AppHeader'
 import { Icon } from '../components/Icon'
+import { clipPosted } from '@shared/posted'
 import { Preview916 } from '../components/Preview916'
 import { RawGoneNotice } from '../components/RawGoneNotice'
 import { CaptionsPanel } from '../components/review/CaptionsPanel'
@@ -294,9 +295,17 @@ export function Revisar() {
             {clips.map((c) => {
               const st = clipStatus(c, !!project.rawDeletedAt)
               const on = sel?.id === c.id
-              const pl = postLine(posts.filter((p) => p.clipId === c.id))
+              const cp = posts.filter((p) => p.clipId === c.id)
+              const pl = postLine(cp)
+              const done = clipPosted(cp)
               return (
-                <button key={c.id} className={`review-card${on ? ' sel' : ''}`} aria-pressed={on} onClick={() => setSelId(c.id)}>
+                <button
+                  key={c.id}
+                  className={`review-card${on ? ' sel' : ''}${done ? ' posted' : ''}`}
+                  aria-pressed={on}
+                  title={done ? 'Já postado em todas as redes escolhidas' : undefined}
+                  onClick={() => setSelId(c.id)}
+                >
                   <span className={`mini916 ${c.layout}`} style={{ ['--split' as string]: `${c.camSplit}%` }}>
                     <span className="cam" />
                     <span className="game" />

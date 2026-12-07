@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, type PointerEvent as RPointerEvent } from '
 import { OUT_W } from '@shared/defaults'
 import { faceXAt } from '@shared/faces'
 import { coverCrop, fitBox, layoutPanes, zoomCrop } from '@shared/geometry'
-import { cutsDuration, cutsOf, toOut } from '@shared/cuts'
+import { cutsOf, toOut } from '@shared/cuts'
 import { applyDictionary, buildCuesInCuts } from '@shared/subtitles'
-import { fmtDur } from '@shared/time'
 import type { CaptionStyle, Clip, CropLayout, DictEntry, HookStyle, SubtitleCue, Watermark } from '@shared/types'
 import { mediaUrl } from '../api'
 import type { Player } from '../lib/player'
 import { Icon } from './Icon'
+import { SeekBar, TransportRow, VolumeControl } from './PlayerControls'
 import { TextLayer, type TextKind, type TextPatch } from './TextLayer'
 import { watermarkBox } from '@shared/text'
 import { capturePointer } from '../lib/pointer'
@@ -46,7 +46,20 @@ interface Props {
 
 /** Preview 9:16: compõe webcam e jogo do vídeo leve com a mesma conta de recorte do render. */
 export function Preview916(props: Props) {
-  const { clip, crop, player, width, captionStyle, hookStyle, hookText, dictionary, zoomAt, watermark, onWatermarkChange, onTextChange } = props
+  const {
+    clip,
+    crop,
+    player,
+    width,
+    captionStyle,
+    hookStyle,
+    hookText,
+    dictionary,
+    zoomAt,
+    watermark,
+    onWatermarkChange,
+    onTextChange
+  } = props
   const height = Math.round((width * 16) / 9)
   const scale = width / OUT_W
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -145,12 +158,7 @@ export function Preview916(props: Props) {
 
   // tempo no vídeo final: os trechos colados, sem o que fica entre eles
   const cuts = clip ? cutsOf(clip) : []
-  const dur = cutsDuration(cuts)
   const elapsed = clip ? toOut(cuts, t) : 0
-  const pos = clip ? Math.max(0, Math.min(1, elapsed / Math.max(0.1, dur))) : 0
-  const zoomMark = clip && zoomAt != null ? toOut(cuts, zoomAt) / Math.max(0.1, dur) : null
-  // onde um trecho emenda no outro (marcas na barra)
-  const joins = cuts.slice(1).map((k) => toOut(cuts, k.s) / Math.max(0.1, dur))
 
   // ---- marca d'água/logo arrastável ----
   // no modo "acima da legenda": arrastar muda o espaço até a legenda e o deslocamento lateral
@@ -160,10 +168,20 @@ export function Preview916(props: Props) {
   const clampWm = (w: Watermark): Watermark => {
     const ww = Math.round(Math.max(60, Math.min(OUT_W, w.w)))
     if (w.anchor === 'caption') {
-      return { ...w, w: ww, gap: Math.round(Math.max(0, Math.min(1200, w.gap))), offsetX: Math.round(Math.max(-OUT_W / 2, Math.min(OUT_W / 2, w.offsetX))) }
+      return {
+        ...w,
+        w: ww,
+        gap: Math.round(Math.max(0, Math.min(1200, w.gap))),
+        offsetX: Math.round(Math.max(-OUT_W / 2, Math.min(OUT_W / 2, w.offsetX)))
+      }
     }
     const hh = ww * wmRatio
-    return { ...w, w: ww, x: Math.round(Math.max(0, Math.min(OUT_W - ww, w.x))), y: Math.round(Math.max(0, Math.min(1920 - hh, w.y))) }
+    return {
+      ...w,
+      w: ww,
+      x: Math.round(Math.max(0, Math.min(OUT_W - ww, w.x))),
+      y: Math.round(Math.max(0, Math.min(1920 - hh, w.y)))
+    }
   }
   const startDrag = (mode: 'move' | 'resize') => (e: RPointerEvent) => {
     if (!onWatermarkChange) return
@@ -196,81 +214,87 @@ export function Preview916(props: Props) {
   const hasVideo = !!player.src
 
   return (
-    <div className="p916" style={{ width, height }} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-      <video ref={player.videoRef} src={player.src ?? undefined} preload="auto" playsInline className="p916-video" />
-      {hasVideo ? (
-        <canvas ref={canvasRef} className="p916-canvas" style={{ width, height }} onClick={player.toggle} />
-      ) : (
-        <div className="p916-placeholder" onClick={player.toggle}>
-          {panes.map((p) => (
-            <div key={p.kind} className={`p916-pane ${p.kind}`} style={{ top: p.out.y, height: p.out.h }}>
-              <Icon name={p.kind === 'cam' || layout === 'face' ? 'user' : 'crosshair'} size={48} strokeWidth={1.4} />
-              <span>{p.kind === 'cam' ? 'WEBCAM' : layout === 'face' ? 'QUEM FALA' : layout === 'fit' ? 'VÍDEO INTEIRO' : 'GAMEPLAY'}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      {clip && player.loadingPreview && (
-        <div className="p916-wait">
-          <span className="spinner" /> {hasVideo ? 'Atualizando preview…' : 'Gerando preview…'}
-        </div>
-      )}
-
-      <TextLayer
-        width={width}
-        caption={captionStyle}
-        hook={hookStyle}
-        hookText={hookText}
-        cue={cue}
-        sampleCue={sampleCue}
-        t={t}
-        elapsed={elapsed}
-        editing={editing}
-        onChange={onTextChange}
-      />
-
-      {watermark.enabled && (
-        <div
-          className={`p916-wm${onWatermarkChange ? ' editable' : ''}`}
-          style={{
-            left: wmBox.x * scale,
-            top: wmBox.y * scale,
-            width: wmBox.w * scale,
-            height: wmBox.h * scale
-          }}
-          onPointerDown={startDrag('move')}
-        >
-          {wmUrl ? (
-            <img src={wmUrl} alt="" draggable={false} style={{ opacity: watermark.opacity }} />
+    <div className="p916-player">
+      <div className="p916-stage">
+        <div className="p916" style={{ width, height }} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          <video ref={player.videoRef} src={player.src ?? undefined} preload="auto" playsInline className="p916-video" />
+          {hasVideo ? (
+            <canvas ref={canvasRef} className="p916-canvas" style={{ width, height }} onClick={player.toggle} />
           ) : (
-            <div className="p916-wm-ph" style={{ opacity: watermark.opacity, fontSize: Math.max(7, watermark.w * wmRatio * scale * 0.42) }}>
-              <Icon name="at" size={Math.max(8, watermark.w * wmRatio * scale * 0.46)} strokeWidth={2.4} />
-              SUA_ARROBA
+            <div className="p916-placeholder" onClick={player.toggle}>
+              {panes.map((p) => (
+                <div key={p.kind} className={`p916-pane ${p.kind}`} style={{ top: p.out.y, height: p.out.h }}>
+                  <Icon name={p.kind === 'cam' || layout === 'face' ? 'user' : 'crosshair'} size={48} strokeWidth={1.4} />
+                  <span>
+                    {p.kind === 'cam'
+                      ? 'WEBCAM'
+                      : layout === 'face'
+                        ? 'QUEM FALA'
+                        : layout === 'fit'
+                          ? 'VÍDEO INTEIRO'
+                          : 'GAMEPLAY'}
+                  </span>
+                </div>
+              ))}
             </div>
           )}
-          {onWatermarkChange && (
-            <>
-              <span className="wm-corner tl" />
-              <span className="wm-corner tr" />
-              <span className="wm-corner bl" />
-              <span className="wm-resize" aria-label="Redimensionar" onPointerDown={startDrag('resize')} />
-            </>
+          {clip && player.loadingPreview && (
+            <div className="p916-wait">
+              <span className="spinner" /> {hasVideo ? 'Atualizando preview…' : 'Gerando preview…'}
+            </div>
+          )}
+
+          <TextLayer
+            width={width}
+            caption={captionStyle}
+            hook={hookStyle}
+            hookText={hookText}
+            cue={cue}
+            sampleCue={sampleCue}
+            t={t}
+            elapsed={elapsed}
+            editing={editing}
+            onChange={onTextChange}
+          />
+
+          {watermark.enabled && (
+            <div
+              className={`p916-wm${onWatermarkChange ? ' editable' : ''}`}
+              style={{
+                left: wmBox.x * scale,
+                top: wmBox.y * scale,
+                width: wmBox.w * scale,
+                height: wmBox.h * scale
+              }}
+              onPointerDown={startDrag('move')}
+            >
+              {wmUrl ? (
+                <img src={wmUrl} alt="" draggable={false} style={{ opacity: watermark.opacity }} />
+              ) : (
+                <div
+                  className="p916-wm-ph"
+                  style={{ opacity: watermark.opacity, fontSize: Math.max(7, watermark.w * wmRatio * scale * 0.42) }}
+                >
+                  <Icon name="at" size={Math.max(8, watermark.w * wmRatio * scale * 0.46)} strokeWidth={2.4} />
+                  SUA_ARROBA
+                </div>
+              )}
+              {onWatermarkChange && (
+                <>
+                  <span className="wm-corner tl" />
+                  <span className="wm-corner tr" />
+                  <span className="wm-corner bl" />
+                  <span className="wm-resize" aria-label="Redimensionar" onPointerDown={startDrag('resize')} />
+                </>
+              )}
+            </div>
           )}
         </div>
-      )}
-
-      <div className="p916-bar">
-        <div className="progress">
-          <span style={{ width: `${pos * 100}%` }} />
-          {joins.map((j, i) => (
-            <i key={i} className="join-mark" style={{ left: `${j * 100}%` }} />
-          ))}
-          {zoomMark !== null && zoomMark >= 0 && zoomMark <= 1 && <i className="zoom-mark" style={{ left: `${zoomMark * 100}%` }} />}
-        </div>
-        <div className="p916-times mono">
-          <span>{fmtDur(elapsed)}</span>
-          <span>{fmtDur(dur)}</span>
-        </div>
+        <VolumeControl player={player} height={height} />
+      </div>
+      <div className="pc" style={{ width }}>
+        <SeekBar player={player} cuts={cuts} zoomAt={zoomAt} disabled={!clip || !hasVideo} />
+        <TransportRow player={player} cuts={cuts} disabled={!clip || !hasVideo} />
       </div>
     </div>
   )

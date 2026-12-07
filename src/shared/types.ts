@@ -316,6 +316,8 @@ export interface FontInfo {
   file: string
   source: 'bundled' | 'user'
   bold: boolean
+  /** altura da linha no libass em "em" (usWinAscent + usWinDescent) / unitsPerEm */
+  lineRatio: number
 }
 
 export interface Accounts {
@@ -497,6 +499,8 @@ export interface ProjectSummary {
   durationSec: number | null
   clipCount: number
   approvedCount: number
+  /** todos os cortes aprovados já foram postados (dá pra apagar o vídeo da lista) */
+  allPosted: boolean
   error: string | null
   /** primeiro corte da lista (aprovado, se tiver): dá nome e capa pro card da live */
   cover: ProjectCover | null

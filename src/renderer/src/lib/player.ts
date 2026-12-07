@@ -20,6 +20,23 @@ export interface Player {
   pause: () => void
   toggle: () => void
   seek: (sourceSec: number) => void
+  /** volume do preview (0 a 1), guardado entre as sessões */
+  volume: number
+  muted: boolean
+  setVolume: (v: number) => void
+  toggleMute: () => void
+}
+
+const VOLUME_KEY = 'clipador.previewVolume'
+
+function savedVolume(): { volume: number; muted: boolean } {
+  try {
+    const raw = JSON.parse(localStorage.getItem(VOLUME_KEY) ?? 'null') as { volume?: number; muted?: boolean } | null
+    const v = typeof raw?.volume === 'number' ? Math.max(0, Math.min(1, raw.volume)) : 1
+    return { volume: v, muted: !!raw?.muted }
+  } catch {
+    return { volume: 1, muted: false }
+  }
 }
 
 function previewCovers(c: Clip): boolean {
@@ -51,6 +68,7 @@ export function usePreviewPlayer(clip: Clip | null, proxyPath: string | null): P
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(clip?.cutIn ?? 0)
   const [ready, setReady] = useState(false)
+  const [vol, setVol] = useState(savedVolume)
 
   const covers = clip ? previewCovers(clip) : false
   let src: string | null = null
@@ -69,6 +87,29 @@ export function usePreviewPlayer(clip: Clip | null, proxyPath: string | null): P
   const cuts = clip ? cutsOf(clip) : []
   const bounds = useRef({ cutIn, cutOut, offset, cuts })
   bounds.current = { cutIn, cutOut, offset, cuts }
+
+  // volume: aplica no <video> (também quando o arquivo troca) e guarda pra próxima vez
+  useEffect(() => {
+    const v = videoRef.current
+    if (v) {
+      v.volume = vol.volume
+      v.muted = vol.muted
+    }
+    try {
+      localStorage.setItem(VOLUME_KEY, JSON.stringify(vol))
+    } catch {
+      // sem localStorage: só não lembra
+    }
+  }, [vol, src])
+
+  const setVolume = useCallback((v: number) => {
+    const volume = Math.max(0, Math.min(1, v))
+    setVol({ volume, muted: volume === 0 })
+  }, [])
+  const toggleMute = useCallback(() => {
+    // desmutar com o volume no zero volta pra metade, senão continua sem som
+    setVol((o) => (o.muted || o.volume === 0 ? { volume: o.volume === 0 ? 0.5 : o.volume, muted: false } : { ...o, muted: true }))
+  }, [])
 
   // corte novo: volta pro começo e para
   useEffect(() => {
@@ -148,6 +189,10 @@ export function usePreviewPlayer(clip: Clip | null, proxyPath: string | null): P
     play,
     pause,
     toggle,
-    seek
+    seek,
+    volume: vol.volume,
+    muted: vol.muted,
+    setVolume,
+    toggleMute
   }
 }

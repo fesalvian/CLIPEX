@@ -1,9 +1,9 @@
 import { useRef, type CSSProperties, type PointerEvent as RPointerEvent } from 'react'
 import { OUT_H, OUT_W } from '@shared/consts'
 import { stripEmoji } from '@shared/subtitles'
-import { captionFrame, captionTextTop, displayText, hookFrame, LINE_HEIGHT, type CaptionFrame, type HookFrame } from '@shared/text'
+import { captionFrame, captionTextTop, displayText, hookFrame, type CaptionFrame, type HookFrame } from '@shared/text'
 import type { CaptionStyle, HookStyle, SubtitleCue } from '@shared/types'
-import { fontStack } from '../lib/fonts'
+import { fontLineHeight, fontStack } from '../lib/fonts'
 import { capturePointer } from '../lib/pointer'
 
 export type TextKind = 'caption' | 'hook'
@@ -118,7 +118,7 @@ export function TextLayer({ width, caption, hook, hookText, cue, sampleCue, t, e
           left: caption.x * s,
           top: captionTextTop(caption) * s,
           width: caption.boxWidth * s,
-          lineHeight: LINE_HEIGHT,
+          lineHeight: fontLineHeight(caption.font),
           transform: `translate(-50%, 0) scale(${f.scale})`,
           transformOrigin: 'top center',
           opacity: f.opacity,
@@ -161,7 +161,7 @@ export function TextLayer({ width, caption, hook, hookText, cue, sampleCue, t, e
             left: hook.x * s,
             top: (hook.y + f.dy) * s,
             width: hook.boxWidth * s,
-            lineHeight: LINE_HEIGHT,
+            lineHeight: fontLineHeight(hook.font),
             transform: `translate(-50%, -50%) scale(${f.scale})`,
             opacity: f.opacity,
             fontFamily: fontStack(hook.font),

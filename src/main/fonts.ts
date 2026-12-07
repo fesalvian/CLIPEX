@@ -5,6 +5,7 @@
 import { copyFileSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import type { FontInfo } from '@shared/types'
+import { readLineRatio } from './fontMetrics'
 import { ensureDir, fontsDir, userDataDir } from './paths'
 
 export interface FontNames {
@@ -70,8 +71,9 @@ function scan(dir: string, source: FontInfo['source']): FontInfo[] {
     if (!/\.(ttf|otf)$/i.test(f)) continue
     const file = join(dir, f)
     try {
-      const names = readFontNames(readFileSync(file))
-      if (names) out.push({ family: names.family, file, source, bold: /bold/i.test(names.subfamily) })
+      const data = readFileSync(file)
+      const names = readFontNames(data)
+      if (names) out.push({ family: names.family, file, source, bold: /bold/i.test(names.subfamily), lineRatio: readLineRatio(data) })
     } catch {
       // arquivo corrompido: ignora
     }
@@ -102,14 +104,15 @@ export function importFonts(files: string[]): { added: FontInfo[]; rejected: str
   const rejected: string[] = []
   for (const file of files) {
     const ext = extname(file).toLowerCase()
-    const names = ext === '.ttf' || ext === '.otf' ? readFontNames(readFileSync(file)) : null
+    const data = ext === '.ttf' || ext === '.otf' ? readFileSync(file) : null
+    const names = data ? readFontNames(data) : null
     if (!names) {
       rejected.push(basename(file))
       continue
     }
     const dest = join(userFontsDir(), basename(file))
     copyFileSync(file, dest)
-    added.push({ family: names.family, file: dest, source: 'user', bold: /bold/i.test(names.subfamily) })
+    added.push({ family: names.family, file: dest, source: 'user', bold: /bold/i.test(names.subfamily), lineRatio: readLineRatio(data!) })
   }
   cache = null
   return { added, rejected }

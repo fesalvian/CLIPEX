@@ -162,7 +162,8 @@ export async function buildRenderConfig(clip: Clip, workDir: string, out: string
       cuts: cutsOf(clip),
       caption,
       hookStyle,
-      isBold: (fam) => findFont(fam)?.bold ?? false
+      isBold: (fam) => findFont(fam)?.bold ?? false,
+      lineRatio: (fam) => findFont(fam)?.lineRatio ?? 1.2
     }),
     'utf8'
   )
