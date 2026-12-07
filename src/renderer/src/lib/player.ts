@@ -87,6 +87,8 @@ export function usePreviewPlayer(clip: Clip | null, proxyPath: string | null): P
   const cuts = clip ? cutsOf(clip) : []
   const bounds = useRef({ cutIn, cutOut, offset, cuts })
   bounds.current = { cutIn, cutOut, offset, cuts }
+  const timeRef = useRef(time)
+  timeRef.current = time
 
   // volume: aplica no <video> (também quando o arquivo troca) e guarda pra próxima vez
   useEffect(() => {
@@ -126,7 +128,8 @@ export function usePreviewPlayer(clip: Clip | null, proxyPath: string | null): P
     const onMeta = (): void => {
       setReady(true)
       const b = bounds.current
-      v.currentTime = Math.max(0, Math.max(b.cutIn, Math.min(time, b.cutOut)) - b.offset)
+      // tempo atual (não o de quando o arquivo trocou): não volta pro começo do corte
+      v.currentTime = Math.max(0, timeRef.current - b.offset)
     }
     v.addEventListener('loadedmetadata', onMeta)
     return () => v.removeEventListener('loadedmetadata', onMeta)

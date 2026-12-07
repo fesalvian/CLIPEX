@@ -44,17 +44,10 @@ export function ManualClipModal({ project, onClose, onCreated }: Props) {
   const toast = useStore((s) => s.toast)
   const [overview, setOverview] = useState<number[]>([])
   const [detail, setDetail] = useState<number[]>([])
-  // criando vários em sequência: o pino começa onde o último corte manual desta live termina
-  const [start] = useState(() => {
-    const last = clips
-      .filter((c) => c.projectId === project.id && c.origin === 'manual')
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
-    return last ? Math.max(0, Math.min(duration, last.cutOut)) : duration / 2
-  })
-  const [at, setAtState] = useState(start)
-  const [text, setText] = useState(fmtPrecise(start))
+  const [at, setAtState] = useState(duration / 2)
+  const [text, setText] = useState(fmtPrecise(duration / 2))
   const [span, setSpan] = useState(Math.min(300, duration))
-  const [viewFrom, setViewFrom] = useState(Math.max(0, Math.min(duration - Math.min(300, duration), start - 150)))
+  const [viewFrom, setViewFrom] = useState(Math.max(0, duration / 2 - 150))
   const [playing, setPlaying] = useState(false)
   const [busy, setBusy] = useState(false)
   const videoRef = useRef<HTMLVideoElement | null>(null)

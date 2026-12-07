@@ -56,15 +56,21 @@ describe('normalizeCuts', () => {
 })
 
 describe('newSegmentAt', () => {
-  it('cria no cursor quando ele está fora dos trechos, sem invadir o próximo', () => {
+  it('cria no cursor quando ele está fora dos trechos, sem grudar no próximo', () => {
     expect(newSegmentAt(cuts, 120, 1000)).toEqual({ s: 120, e: 125 })
-    expect(newSegmentAt(cuts, 127, 1000)).toEqual({ s: 127, e: 129.9 })
+    expect(newSegmentAt(cuts, 127, 1000)).toEqual({ s: 127, e: 129.5 })
+    expect(newSegmentAt(cuts, 300, 1000)).toEqual({ s: 300, e: 305 })
+    expect(newSegmentAt(cuts, 50, 1000)).toEqual({ s: 50, e: 55 })
   })
 
-  it('cursor dentro de um trecho: cria depois do último', () => {
-    expect(newSegmentAt(cuts, 105, 1000)).toEqual({ s: 221, e: 226 })
-    expect(newSegmentAt(cuts, null, 223)).toEqual({ s: 221, e: 223 })
-    expect(newSegmentAt(cuts, null, 221.5)).toBeNull()
+  it('logo depois de um trecho: deixa uma folga em vez de colar', () => {
+    expect(newSegmentAt(cuts, 110.1, 1000)).toEqual({ s: 110.5, e: 115.5 })
+  })
+
+  it('cursor dentro de um trecho ou sem cursor: não escolhe lugar sozinho', () => {
+    expect(newSegmentAt(cuts, 105, 1000)).toBeNull()
+    expect(newSegmentAt(cuts, null, 1000)).toBeNull()
+    expect(newSegmentAt(cuts, 129.8, 1000)).toBeNull()
   })
 })
 

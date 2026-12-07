@@ -9,6 +9,8 @@ import type { Clip, Cut, Word } from './types'
 export const MIN_SEGMENT = 1
 /** buraco mínimo entre dois trechos; menos que isso eles viram um só */
 const MERGE_GAP = 0.1
+/** folga entre um trecho novo e os vizinhos (pra não grudar neles) */
+const SEGMENT_SPACE = 0.5
 
 /** Trechos do corte (cortes antigos, sem a lista, têm um trecho só). */
 export function cutsOf(c: Pick<Clip, 'cutIn' | 'cutOut'> & { segments?: Cut[] | null }): Cut[] {
@@ -108,25 +110,16 @@ export function withCuts(cuts: Cut[]): { segments: Cut[]; cutIn: number; cutOut:
 }
 
 /**
- * Onde entra um trecho novo: no cursor, se ele está fora dos trechos; senão depois do último.
- * Devolve o trecho (pode passar do fim da janela; a timeline estica pra mostrar).
+ * Onde entra um trecho novo: no cursor, se ele está fora dos trechos. Não cola em nenhum outro
+ * (para um pouco antes do próximo) e não escolhe lugar sozinho: sem cursor livre, null.
  */
 export function newSegmentAt(cuts: Cut[], cursor: number | null, duration: number, len = 5): Cut | null {
-  const fits = (s: number): Cut | null => {
-    const next = cuts.find((k) => k.s > s)
-    const e = Math.min(s + len, next ? next.s - MERGE_GAP : duration)
-    return e - s >= MIN_SEGMENT ? { s: round1(s), e: round1(e) } : null
-  }
-  if (cursor !== null && cutIndexAt(cuts, cursor) < 0) {
-    const k = fits(cursor)
-    if (k) return k
-  }
-  const last = cuts[cuts.length - 1]
-  if (last && last.e + 1 < duration) {
-    const k = fits(last.e + 1)
-    if (k) return k
-  }
-  return null
+  if (cursor === null || cutIndexAt(cuts, cursor) >= 0) return null
+  const prev = [...cuts].reverse().find((k) => k.e <= cursor)
+  const s = Math.max(cursor, prev ? prev.e + SEGMENT_SPACE : 0)
+  const next = cuts.find((k) => k.s > s)
+  const e = Math.min(s + len, next ? next.s - SEGMENT_SPACE : duration)
+  return e - s >= MIN_SEGMENT ? { s: round1(s), e: round1(e) } : null
 }
 
 /**

@@ -116,11 +116,12 @@ function ClipRow({
   const cuts = cutsOf(clip)
   const span = clip.winEnd - clip.winStart
 
-  /** Trecho novo no cursor (se estiver fora dos trechos) ou depois do último; a timeline estica. */
+  /** Trecho novo exatamente no cursor (clique na timeline fora dos trechos); a timeline não se mexe. */
   const addSegment = (): void => {
     const k = newSegmentAt(cuts, selected ? player.time : null, duration)
     if (!k) {
-      toast('info', 'Não tem espaço pra outro trecho depois do último. Ande a timeline ou ponha o cursor fora dos trechos.')
+      toast('info', 'Clique na timeline, fora dos trechos, no ponto onde o novo trecho começa e aperte “+ Trecho” de novo.')
+      if (!selected) onSelect()
       return
     }
     if (!selected) onSelect()
@@ -141,7 +142,7 @@ function ClipRow({
   const score = clipScore(clip)
 
   return (
-    <div className={`clip-row${selected ? ' sel' : ''}${clip.approved ? '' : ' off'}`} data-clip-id={clip.id}>
+    <div className={`clip-row${selected ? ' sel' : ''}${clip.approved ? '' : ' off'}`}>
       <div className="clip-use">
         <label>
           <input type="checkbox" checked={clip.approved} onChange={onToggle} aria-label={`Aprovar ${clipLabel(clip)}`} />
@@ -197,7 +198,8 @@ function ClipRow({
           }}
           onSeek={(sec) => {
             if (!selected) onSelect()
-            player.seek(Math.max(clip.cutIn, Math.min(sec, clip.cutOut)))
+            // fora dos trechos também: é onde o próximo "+ Trecho" entra
+            player.seek(Math.max(clip.winStart, Math.min(sec, clip.winEnd)))
           }}
         />
 
@@ -280,19 +282,6 @@ export function Clipar() {
   const layouts = layoutsFor(kind)
 
   const player = usePreviewPlayer(selected, project?.proxyPath ?? null)
-
-  // corte manual recém-criado: a lista rola até ele e continua mostrando quando ele muda de
-  // lugar (a nota da IA chega depois e reordena), até você escolher outro corte
-  const [followId, setFollowId] = useState<string | null>(null)
-  const followIndex = followId ? visible.findIndex((c) => c.id === followId) : -1
-  useEffect(() => {
-    if (!followId || followIndex < 0) return
-    const el = document.querySelector(`[data-clip-id="${followId}"]`)
-    el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [followId, followIndex])
-  useEffect(() => {
-    if (followId && selId !== followId) setFollowId(null)
-  }, [selId, followId])
 
   const duration = project?.source?.durationSec ?? 0
 
@@ -645,9 +634,7 @@ export function Clipar() {
           onClose={() => setManualOpen(false)}
           onCreated={(c) => {
             setManualOpen(false)
-            if (filter !== 'all' && filter !== 'manual') setFilter('all')
             setSelId(c.id)
-            setFollowId(c.id)
           }}
         />
       )}

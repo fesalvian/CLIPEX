@@ -117,8 +117,9 @@ export function updateClip(id: string, patch: ClipPatch): Clip {
       c.cutOut = Math.max(c.cutIn + MIN_CUT, Math.min(c.cutOut, duration, c.cutIn + MAX_CUT))
       c.segments = [{ s: c.cutIn, e: c.cutOut }]
     }
-    // a janela acompanha se o corte sair dela
-    if (c.cutIn < c.winStart || c.cutOut > c.winEnd) {
+    // a janela acompanha se o corte sair dela (só quando muda início/fim; trechos são
+    // postos por você na própria timeline, então a janela fica onde você deixou)
+    if (patch.segments === undefined && (c.cutIn < c.winStart || c.cutOut > c.winEnd)) {
       const span = Math.max(c.winEnd - c.winStart, c.cutOut - c.cutIn + 20)
       c.winStart = Math.max(0, Math.min(c.cutIn - 10, duration - span))
       c.winEnd = Math.min(duration, c.winStart + span)
